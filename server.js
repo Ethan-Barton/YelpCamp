@@ -7,11 +7,9 @@ require("dotenv").config({ path: [".env.local", ".env"], quiet: true });
 
 async function main() {
     if (!process.env.DBURL) {
-        const { MongoMemoryServer } = require("mongodb-memory-server-core");
         console.log("DBURL not set: starting a temporary in-memory MongoDB (first run downloads it)...");
-        // 7.0 runs on Windows without the Visual C++ runtime that 8.x needs.
-        const mongod = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "7.0.14" } });
-        process.env.DBURL = mongod.getUri("yelpcamp");
+        const { uri } = await require("./lib/memoryMongo").startMemoryMongo("yelpcamp");
+        process.env.DBURL = uri;
         process.env.SEED_DEMO = process.env.SEED_DEMO || "true";
     }
 

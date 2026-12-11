@@ -1,5 +1,7 @@
 # YelpCamp
 
+[![CI](https://github.com/Ethan-Barton/YelpCamp/actions/workflows/ci.yml/badge.svg)](https://github.com/Ethan-Barton/YelpCamp/actions/workflows/ci.yml)
+
 YelpCamp is a full-stack web app for discovering, reviewing and sharing campgrounds. It's built with Node.js, Express, EJS and MongoDB, styled with Bootstrap 5, and hosted on Firebase.
 
 **Features:** accounts with sign-up, log in and password reset · add, edit and delete campgrounds with photos · star ratings and reviews · comments · user profiles · search and pagination · responsive on mobile.
@@ -27,6 +29,14 @@ To use a real database or turn on optional features, copy `.env.example` to `.en
 | `SMTP_SERVICE` (or `SMTP_HOST` + `SMTP_PORT`), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Password reset emails. Locally, without these, the reset link is printed in the terminal |
 | `BASE_URL` | Optional. Your site's URL for links in emails, e.g. `https://your-project.web.app` |
 | `ADMINCODE` | Optional. Entering this code at sign-up makes the account an admin |
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests use Node's built-in test runner and [supertest](https://github.com/ladjs/supertest). They drive the real app against a temporary in-memory MongoDB, so no setup is needed. They cover sign-up and login, adding, editing and deleting campgrounds, permission checks, reviews and ratings, comments, password reset, and image upload parsing in both local and Cloud Functions mode. GitHub Actions runs them on every push and pull request ([workflow](.github/workflows/ci.yml)).
 
 ## Deploy to Firebase
 
@@ -69,5 +79,7 @@ models/           Mongoose models: Campground, Comment, Review, User
 routes/           Route handlers
 views/            EJS templates
 public/           Static files served by Firebase Hosting
-seeds.js          Sample data for local development
+seeds.jsSample data for local development
+test/             Unit and integration tests
+.github/          CI workflow
 ```
