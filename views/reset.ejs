@@ -1,26 +1,21 @@
 <%- include("partials/header") %>
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <h1>Reset Password</h1>
-        </div>
-        <div style="width: 30%; margin: 25px auto;">
-            <form action="/reset/<%= token %> " method="POST">
-                <div class="form-group">
-                    <label for="">New Password:</label>
-                    <input class="form-control" type="password" autofocus name="password" placeholder="New Password">
-                </div>
-                <div class="form-group">
-                    <label for="">Confirm Password:</label>
-                    <input class="form-control" type="password" name="confirm" placeholder="Confirm Password">
-                </div>
-                <div class="form-group">
-                    <button class="btn btn-lg btn-primary btn-block">Update Password</button>
-                </div>
-            </form>
-            <a class="go-back" href="/login">Go Back</a>
-        </div>
+
+<section class="container form-page">
+    <div class="form-card form-card--narrow">
+        <span class="form-card__icon"><i class="bi bi-shield-lock"></i></span>
+        <h1 class="page-title h2 text-center">Choose a new password</h1>
+        <form action="/reset/<%= token %>" method="POST" class="mt-4">
+            <div class="mb-3">
+                <label class="form-label" for="password">New password</label>
+                <input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required autofocus>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="confirm">Confirm password</label>
+                <input class="form-control" id="confirm" name="confirm" type="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <button class="btn btn-primary w-100 rounded-pill">Update password</button>
+        </form>
     </div>
-</div>
+</section>
 
 <%- include("partials/footer") %>

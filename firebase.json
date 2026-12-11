@@ -1,0 +1,35 @@
+{
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "**",
+        "function": { "functionId": "app", "region": "us-central1" }
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(css|js|svg|ico|png|jpg|webp)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".firebase",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local",
+        ".env.local",
+        "README.md"
+      ]
+    }
+  ]
+}

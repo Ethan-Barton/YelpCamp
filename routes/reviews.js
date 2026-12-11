@@ -1,131 +1,117 @@
-const express = require("express"),
-      router  = express.Router({mergeParams: true}),
-      Campground = require("../models/campground"),
-      Review     = require("../models/review"),
-      middleware = require("../middleware");
+const express = require("express");
+const router = express.Router({ mergeParams: true });
+const Campground = require("../models/campground");
+const Review = require("../models/review");
+const middleware = require("../middleware");
+const { wrap, back } = require("../lib/helpers");
 
-
-// index route
-router.get("/", function (req, res) {
-    Campground.findById(req.params.id).populate({
-        path: "reviews",
-        options: {sort: {createdAt: -1}} // sorting the populated reviews array to show the latest first
-    }).exec(function (err, campground) {
-        if (err || !campground) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        res.render("reviews/index", {campground: campground});
-    });
-});
-
-// Reviews New
-router.get("/new", middleware.isLoggedIn, middleware.checkReviewExistence, function (req, res) {
-    // middleware.checkReviewExistence checks if a user already reviewed the campground, only one review per user is allowed
-    Campground.findById(req.params.id, function (err, campground) {
-        if (err) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        res.render("reviews/new", {campground: campground});
-
-    });
-});
-
-// Reviews Create
-router.post("/", middleware.isLoggedIn, middleware.checkReviewExistence, function (req, res) {
-    //lookup campground using ID
-    Campground.findById(req.params.id).populate("reviews").exec(function (err, campground) {
-        if (err) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        Review.create(req.body.review, function (err, review) {
-            if (err) {
-                req.flash("error", err.message);
-                return res.redirect("back");
-            }
-            //add author username/id and associated campground to the review
-            review.author.id = req.user._id;
-            review.author.username = req.user.username;
-            review.campground = campground;
-            //save review
-            review.save();
-            campground.reviews.push(review);
-            // calculate the new average review for the campground
-            campground.rating = calculateAverage(campground.reviews);
-            //save campground
-            campground.save();
-            req.flash("success", "Your review has been successfully added.");
-            res.redirect('/campgrounds/' + campground._id);
-        });
-    });
-});
-
-// Reviews Edit
-router.get("/:review_id/edit", middleware.checkReviewOwnership, function (req, res) {
-    Review.findById(req.params.review_id, function (err, foundReview) {
-        if (err) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        res.render("reviews/edit", {campground_id: req.params.id, review: foundReview});
-    });
-});
-
-// Reviews Update
-router.put("/:review_id", middleware.checkReviewOwnership, function (req, res) {
-    Review.findByIdAndUpdate(req.params.review_id, req.body.review, {new: true}, function (err, updatedReview) {
-        if (err) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        Campground.findById(req.params.id).populate("reviews").exec(function (err, campground) {
-            if (err) {
-                req.flash("error", err.message);
-                return res.redirect("back");
-            }
-            // recalculate campground average
-            campground.rating = calculateAverage(campground.reviews);
-            //save changes
-            campground.save();
-            req.flash("success", "Your review was successfully edited.");
-            res.redirect('/campgrounds/' + campground._id);
-        });
-    });
-});
-
-// Reviews Delete
-router.delete("/:review_id", middleware.checkReviewOwnership, function (req, res) {
-    Review.findByIdAndRemove(req.params.review_id, function (err) {
-        if (err) {
-            req.flash("error", err.message);
-            return res.redirect("back");
-        }
-        Campground.findByIdAndUpdate(req.params.id, {$pull: {reviews: req.params.review_id}}, {new: true}).populate("reviews").exec(function (err, campground) {
-            if (err) {
-                req.flash("error", err.message);
-                return res.redirect("back");
-            }
-            // recalculate campground average
-            campground.rating = calculateAverage(campground.reviews);
-            //save changes
-            campground.save();
-            req.flash("success", "Your review was deleted successfully.");
-            res.redirect("/campgrounds/" + req.params.id);
-        });
-    });
-});
-
-function calculateAverage(reviews) {
-    if (reviews.length === 0) {
-        return 0;
-    }
-    var sum = 0;
-    reviews.forEach(function (element) {
-        sum += element.rating;
-    });
-    return sum / reviews.length;
+function reviewFields(body) {
+    const input = (body && body.review) || {};
+    return {
+        rating: parseInt(input.rating, 10),
+        text: typeof input.text === "string" ? input.text.trim() : "",
+    };
 }
+
+// Recomputes and stores the campground's average rating.
+async function refreshRating(campgroundId) {
+    const campground = await Campground.findById(campgroundId).populate("reviews");
+    if (!campground) return null;
+    const ratings = campground.reviews.map((review) => review.rating);
+    campground.rating = ratings.length ? ratings.reduce((sum, r) => sum + r, 0) / ratings.length : 0;
+    await campground.save();
+    return campground;
+}
+
+// INDEX - all reviews for a campground
+router.get(
+    "/",
+    wrap(async (req, res) => {
+        const campground = await Campground.findById(req.params.id).populate({ path: "reviews", options: { sort: { createdAt: -1 } } });
+        if (!campground) {
+            req.flash("error", "Campground not found.");
+            return res.redirect("/campgrounds");
+        }
+        const hasReviewed = Boolean(
+            req.user && campground.reviews.some((review) => review.author.id && review.author.id.equals(req.user._id))
+        );
+        res.render("reviews/index", { title: `Reviews · ${campground.name}`, campground, hasReviewed });
+    })
+);
+
+// NEW
+router.get("/new", middleware.checkReviewExistence, (req, res) => {
+    res.render("reviews/new", { title: `Review ${req.campground.name}`, campground: req.campground });
+});
+
+// CREATE
+router.post(
+    "/",
+    middleware.checkReviewExistence,
+    wrap(async (req, res) => {
+        const campground = req.campground;
+        try {
+            const review = await Review.create({
+                ...reviewFields(req.body),
+                author: { id: req.user._id, username: req.user.username },
+                campground: campground._id,
+            });
+            campground.reviews.push(review);
+            await campground.save();
+            await refreshRating(campground._id);
+            req.flash("success", "Thanks! Your review was posted.");
+            res.redirect(`/campgrounds/${campground._id}#reviews`);
+        } catch (err) {
+            req.flash("error", err.name === "ValidationError" ? "Pick a rating from 1 to 5 stars." : err.message);
+            res.redirect(back(req));
+        }
+    })
+);
+
+// EDIT
+router.get(
+    "/:review_id/edit",
+    middleware.checkReviewOwnership,
+    wrap(async (req, res) => {
+        const campground = await Campground.findById(req.params.id);
+        res.render("reviews/edit", {
+            title: "Edit review",
+            campground_id: req.params.id,
+            campground,
+            review: req.review,
+        });
+    })
+);
+
+// UPDATE
+router.put(
+    "/:review_id",
+    middleware.checkReviewOwnership,
+    wrap(async (req, res) => {
+        try {
+            Object.assign(req.review, reviewFields(req.body));
+            await req.review.save();
+        } catch (err) {
+            req.flash("error", err.name === "ValidationError" ? "Pick a rating from 1 to 5 stars." : err.message);
+            return res.redirect(back(req));
+        }
+        await refreshRating(req.params.id);
+        req.flash("success", "Review updated.");
+        res.redirect(`/campgrounds/${req.params.id}#reviews`);
+    })
+);
+
+// DESTROY
+router.delete(
+    "/:review_id",
+    middleware.checkReviewOwnership,
+    wrap(async (req, res) => {
+        await req.review.deleteOne();
+        await Campground.updateOne({ _id: req.params.id }, { $pull: { reviews: req.review._id } });
+        await refreshRating(req.params.id);
+        req.flash("success", "Review deleted.");
+        res.redirect(`/campgrounds/${req.params.id}#reviews`);
+    })
+);
 
 module.exports = router;

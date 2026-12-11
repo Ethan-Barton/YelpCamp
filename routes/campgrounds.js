@@ -1,198 +1,182 @@
 const express = require("express");
-const router  = express.Router();
+const router = express.Router();
 const Campground = require("../models/campground");
-const middleware = require("../middleware");
-const multer = require("multer");
-const faker = require("faker");
-const Review = require("../models/review");
 const Comment = require("../models/comment");
+const Review = require("../models/review");
+const middleware = require("../middleware");
+const { wrap, escapeRegex, isHttpUrl } = require("../lib/helpers");
+const { parseMultipart, cloudinaryEnabled, uploadImage, destroyImage } = require("../lib/upload");
 
-// multer config
-const storage = multer.diskStorage({
-    filename: function(req, file, callback) {
-        callback(null, Date.now() + file.originalname);
-    }
-});
-const imageFilter = function(req, file, cb) {
-    // accept only image files
-    if(!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
-        return cb(new Error("Only image files are allowed!"), false);
-    }
-    cb(null, true);
-};
-const upload = multer({storage: storage, fileFilter: imageFilter});
+const PER_PAGE = 12;
 
-// cloudinary config
-const cloudinary = require("cloudinary");
-cloudinary.config({
-    cloud_name: "itzbige",
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
-});
-
-//INDEX - show all campgrounds
-router.get("/", function(req, res){
-    var perPage = 8;
-    var pageQuery = parseInt(req.query.page);
-    var pageNumber = pageQuery ? pageQuery : 1;
-    var noMatch = null;
-    if(req.query.search) {
-        const regex = new RegExp(escapeRegex(req.query.search), 'gi');
-        Campground.find({name: regex}).skip((perPage * pageNumber) - perPage).limit(perPage).exec(function (err, allCampgrounds) {
-            Campground.countDocuments({name: regex}).exec(function (err, count) {
-                if (err) {
-                    console.log(err);
-                    res.redirect("back");
-                } else {
-                    if(allCampgrounds.length < 1) {
-                        noMatch = "No campgrounds match that query, please try again.";
-                    }
-                    res.render("campgrounds/index", {
-                        campgrounds: allCampgrounds,
-                        current: pageNumber,
-                        pages: Math.ceil(count / perPage),
-                        noMatch: noMatch,
-                        page: "campgrounds",
-                        search: req.query.search
-                    });
-                }
-            });
-        });
-    } else {
-        // get all campgrounds from DB
-        Campground.find({}).skip((perPage * pageNumber) - perPage).limit(perPage).exec(function (err, allCampgrounds) {
-            Campground.countDocuments().exec(function (err, count) {
-                if (err) {
-                    console.log(err);
-                } else {
-                    res.render("campgrounds/index", {
-                        campgrounds: allCampgrounds,
-                        current: pageNumber,
-                        pages: Math.ceil(count / perPage),
-                        noMatch: noMatch,
-                        page: "campgrounds",
-                        search: false
-                    });
-                }
-            });
-        });
-    }
-});
-
-//CREATE - add new campground to DB
-router.post("/", middleware.isLoggedIn, upload.single("image"), function(req, res){
-    cloudinary.v2.uploader.upload(req.file.path, function(err, result) {
-        if(err) {
-          req.flash('error', err.message);
-          return res.redirect('back');
-        }
-        // add cloudinary url for the image to the campground object under image property
-        req.body.campground.image = result.secure_url;
-        // add image's public_id to campground object
-        req.body.campground.imageId = result.public_id;
-        // add author to campground
-        req.body.campground.author = {
-          id: req.user._id,
-          username: req.user.username
-        }
-        req.body.campground.contactNumber = faker.phone.phoneNumber();
-        req.body.campground.contactEmail = faker.internet.email();
-        req.body.campground.address = faker.address.streetAddress();
-        Campground.create(req.body.campground, function(err, campground) {
-          if (err) {
-            req.flash('error', err.message);
-            return res.redirect('back');
-          }
-          res.redirect('/campgrounds/' + campground.id);
-        });
-      });
-});
-
-//NEW - show form to create new campground
-router.get("/new", middleware.isLoggedIn, function(req, res){
-   res.render("campgrounds/new"); 
-});
-
-// SHOW - shows more info about one campground
-router.get("/:id", function(req, res) {
-    //find the campground with provided ID
-    Campground.findById(req.params.id).populate("comments").populate({
-        path: "reviews",
-        options: {sort: {createdAt: -1}}
-    }).exec(function (err, foundCampground) {
-        if(err || !foundCampground){
-            req.flash("error", "Campground not found");
-            res.redirect("back");
-        } else {
-            //render show template with that campground
-            res.render("campgrounds/show", {campground: foundCampground});
-        }
-    });
-});
-
-// edit campground route
-router.get("/:id/edit", middleware.checkCampgroundOwnership, function(req, res){
-    Campground.findById(req.params.id, function(err, foundCampground){
-        res.render("campgrounds/edit", {campground: foundCampground});
-    });
-});
-
-// update campground route
-router.put("/:id", middleware.checkCampgroundOwnership, upload.single("image"), function(req, res){
-    delete req.body.campground.rating;
-    Campground.findById(req.params.id, async function(err, campground){
-        if(err){
-            req.flash("error", err.message);
-            res.redirect("back");
-        } else {
-            if (req.file) {
-              try {
-                  await cloudinary.v2.uploader.destroy(campground.imageId);
-                  var result = await cloudinary.v2.uploader.upload(req.file.path);
-                  campground.imageId = result.public_id;
-                  campground.image = result.secure_url;
-              } catch(err) {
-                  req.flash("error", err.message);
-                  return res.redirect("back");
-              }
-            }
-            campground.name = req.body.name;
-            campground.price = req.body.price;
-            campground.description = req.body.description;
-            campground.save();
-            req.flash("success","Successfully Updated!");
-            res.redirect("/campgrounds/" + campground._id);
-        }
-    });
-});
-
-// destroy campground route
-router.delete("/:id", middleware.checkCampgroundOwnership, function(req, res){
-    Campground.findById(req.params.id, async function(err, campground) {
-        if(err) {
-          req.flash("error", err.message);
-          return res.redirect("back");
-        }
-        try {
-            await cloudinary.v2.uploader.destroy(campground.imageId);
-            // deletes all comments associated with the campground
-            Comment.remove({"_id": {$in: campground.comments}})
-            // deletes all reviews associated with the campground
-            Review.remove({"_id": {$in: campground.reviews}})
-            campground.deleteOne();
-            req.flash('success', 'Campground deleted successfully!');
-            res.redirect('/campgrounds');
-        } catch(err) {
-            if(err) {
-              req.flash("error", err.message);
-              return res.redirect("back");
-            }
-        }
-      });
-});
-
-function escapeRegex(text) {
-    return text.replace(/[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+// Copies the editable fields from the form, trimming whitespace.
+function campgroundFields(body = {}) {
+    const input = body.campground || {};
+    const pick = (key) => (typeof input[key] === "string" ? input[key].trim() : "");
+    return {
+        name: pick("name"),
+        price: pick("price"),
+        description: pick("description"),
+        address: pick("address"),
+        contactNumber: pick("contactNumber"),
+        contactEmail: pick("contactEmail"),
+        imageUrl: pick("imageUrl"),
+    };
 }
+
+// Works out the image for a create/update. Returns {image, imageId} or null
+// to keep the current image; throws Error with a user-facing message.
+async function resolveImage(req, fields, { required }) {
+    if (req.uploadError) throw new Error(req.uploadError);
+    if (req.file) {
+        if (!cloudinaryEnabled()) throw new Error("Image uploads aren't set up on this server. Paste an image URL instead.");
+        const result = await uploadImage(req.file);
+        return { image: result.secure_url, imageId: result.public_id };
+    }
+    if (fields.imageUrl) {
+        if (!isHttpUrl(fields.imageUrl)) throw new Error("The image URL must start with http:// or https://.");
+        return { image: fields.imageUrl, imageId: undefined };
+    }
+    if (required) throw new Error("Add a photo: upload one or paste an image URL.");
+    return null;
+}
+
+// INDEX - list campgrounds, with search and pagination
+router.get(
+    "/",
+    wrap(async (req, res) => {
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const filter = search ? { name: new RegExp(escapeRegex(search), "i") } : {};
+
+        const [campgrounds, count] = await Promise.all([
+            Campground.find(filter)
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * PER_PAGE)
+                .limit(PER_PAGE),
+            Campground.countDocuments(filter),
+        ]);
+
+        res.render("campgrounds/index", {
+            title: search ? `“${search}” · Campgrounds` : "Campgrounds",
+            campgrounds,
+            count,
+            current: page,
+            pages: Math.ceil(count / PER_PAGE),
+            search,
+            page: "campgrounds",
+        });
+    })
+);
+
+// NEW - form to create a campground
+router.get("/new", middleware.isLoggedIn, (req, res) => {
+    res.render("campgrounds/new", { title: "Add a campground", campground: {}, uploadsEnabled: cloudinaryEnabled() });
+});
+
+// CREATE - add a campground
+router.post(
+    "/",
+    middleware.isLoggedIn,
+    parseMultipart,
+    wrap(async (req, res) => {
+        const fields = campgroundFields(req.body);
+        try {
+            if (!fields.name) throw new Error("Give the campground a name.");
+            const image = await resolveImage(req, fields, { required: true });
+            const { imageUrl, ...data } = fields;
+            const campground = await Campground.create({
+                ...data,
+                ...image,
+                author: { id: req.user._id, username: req.user.username },
+            });
+            req.flash("success", `${campground.name} was added.`);
+            res.redirect(`/campgrounds/${campground._id}`);
+        } catch (err) {
+            res.status(400).render("campgrounds/new", {
+                title: "Add a campground",
+                campground: fields,
+                uploadsEnabled: cloudinaryEnabled(),
+                error: [err.message],
+            });
+        }
+    })
+);
+
+// SHOW - one campground
+router.get(
+    "/:id",
+    wrap(async (req, res) => {
+        const campground = await Campground.findById(req.params.id)
+            .populate({ path: "comments", options: { sort: { createdAt: 1 } } })
+            .populate({ path: "reviews", options: { sort: { createdAt: -1 } } });
+        if (!campground) {
+            req.flash("error", "Campground not found.");
+            return res.redirect("/campgrounds");
+        }
+        const hasReviewed = Boolean(
+            req.user && campground.reviews.some((review) => review.author.id && review.author.id.equals(req.user._id))
+        );
+        res.render("campgrounds/show", { title: campground.name, campground, hasReviewed });
+    })
+);
+
+// EDIT - form to change a campground
+router.get("/:id/edit", middleware.checkCampgroundOwnership, (req, res) => {
+    res.render("campgrounds/edit", {
+        title: `Edit ${req.campground.name}`,
+        campground: req.campground,
+        uploadsEnabled: cloudinaryEnabled(),
+    });
+});
+
+// UPDATE - save changes
+router.put(
+    "/:id",
+    middleware.checkCampgroundOwnership,
+    parseMultipart,
+    wrap(async (req, res) => {
+        const campground = req.campground;
+        const fields = campgroundFields(req.body);
+        try {
+            if (!fields.name) throw new Error("Give the campground a name.");
+            const image = await resolveImage(req, fields, { required: false });
+            if (image) {
+                await destroyImage(campground.imageId);
+                campground.image = image.image;
+                campground.imageId = image.imageId;
+            }
+            const { imageUrl, ...data } = fields;
+            Object.assign(campground, data);
+            await campground.save();
+            req.flash("success", "Campground updated.");
+            res.redirect(`/campgrounds/${campground._id}`);
+        } catch (err) {
+            res.status(400).render("campgrounds/edit", {
+                title: `Edit ${campground.name}`,
+                campground: Object.assign(campground, { ...fields, image: campground.image }),
+                uploadsEnabled: cloudinaryEnabled(),
+                error: [err.message],
+            });
+        }
+    })
+);
+
+// DESTROY - delete a campground and everything attached to it
+router.delete(
+    "/:id",
+    middleware.checkCampgroundOwnership,
+    wrap(async (req, res) => {
+        const campground = req.campground;
+        await Promise.all([
+            destroyImage(campground.imageId),
+            Comment.deleteMany({ _id: { $in: campground.comments } }),
+            Review.deleteMany({ _id: { $in: campground.reviews } }),
+        ]);
+        await campground.deleteOne();
+        req.flash("success", `${campground.name} was deleted.`);
+        res.redirect("/campgrounds");
+    })
+);
 
 module.exports = router;

@@ -1,0 +1,18 @@
+<% const ownsReview = canEdit(currentUser, review.author.id); %>
+<article class="review">
+    <div class="review__head">
+        <div>
+            <a class="fw-semibold" href="/users/<%= review.author.id %>"><%= review.author.username %></a>
+            <div class="small text-body-secondary"><%- include("../partials/stars", { rating: review.rating }) %> &middot; <%= formatDate(review.updatedAt) %></div>
+        </div>
+        <% if (ownsReview) { %>
+        <div class="d-flex gap-1">
+            <a class="btn btn-icon" href="/campgrounds/<%= campground._id %>/reviews/<%= review._id %>/edit" aria-label="Edit review"><i class="bi bi-pencil"></i></a>
+            <form action="/campgrounds/<%= campground._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST" data-confirm="Delete your review?">
+                <button class="btn btn-icon text-danger" aria-label="Delete review"><i class="bi bi-trash"></i></button>
+            </form>
+        </div>
+        <% } %>
+    </div>
+    <% if (review.text) { %><p class="review__text"><%= review.text %></p><% } %>
+</article>

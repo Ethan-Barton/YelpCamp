@@ -1,22 +1,19 @@
 <%- include("partials/header") %>
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <h1>Forgot Password</h1>
-        </div>
-        <div style="width: 30%; margin: 25px auto;">
-            <form action="/forgot" method="POST">
-                <div class="form-group">
-                    <label for="">Email:</label>
-                    <input class="form-control" type="email" autofocus name="email" placeholder="johndoe@example.com">
-                </div>
-                <div class="form-group">
-                    <button class="btn btn-lg btn-primary btn-block">Submit</button>
-                </div>
-            </form>
-            <a class="go-back" href="/login">Go Back</a>
-        </div>
+
+<section class="container form-page">
+    <div class="form-card form-card--narrow">
+        <span class="form-card__icon"><i class="bi bi-key"></i></span>
+        <h1 class="page-title h2 text-center">Forgot your password?</h1>
+        <p class="text-body-secondary text-center">Enter the email on your account and we'll send you a link to reset it.</p>
+        <form action="/forgot" method="POST" class="mt-4">
+            <div class="mb-4">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email" autocomplete="email" required autofocus>
+            </div>
+            <button class="btn btn-primary w-100 rounded-pill">Send reset link</button>
+        </form>
+        <p class="text-center mt-4 mb-0"><a href="/login"><i class="bi bi-arrow-left"></i> Back to log in</a></p>
     </div>
-</div>
+</section>
 
 <%- include("partials/footer") %>

@@ -1,0 +1,2 @@
+<%# Renders 5 stars for a 0-5 rating, with half stars. Usage: include("stars", {rating: n}) %>
+<span class="stars" role="img" aria-label="<%= Number(rating).toFixed(1) %> out of 5 stars"><% for (let i = 1; i <= 5; i++) { %><i class="bi <%= rating >= i - 0.25 ? 'bi-star-fill' : rating >= i - 0.75 ? 'bi-star-half' : 'bi-star' %>"></i><% } %></span>

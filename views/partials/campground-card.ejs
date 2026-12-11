@@ -1,0 +1,18 @@
+<article class="cg-card h-100">
+    <div class="cg-card__media">
+        <img src="<%= campground.image %>" alt="" loading="lazy">
+        <% if (campground.price) { %><span class="cg-card__price">$<%= formatPrice(campground.price) %><small>/night</small></span><% } %>
+    </div>
+    <div class="cg-card__body">
+        <h3 class="cg-card__title"><a class="stretched-link" href="/campgrounds/<%= campground._id %>"><%= campground.name %></a></h3>
+        <% if (campground.address) { %><p class="cg-card__meta"><i class="bi bi-geo-alt"></i> <%= campground.address %></p><% } %>
+        <div class="cg-card__rating">
+            <% if (campground.rating > 0) { %>
+                <%- include("stars", { rating: campground.rating }) %>
+                <span class="text-body-secondary"><%= campground.rating.toFixed(1) %> &middot; <%= campground.reviews.length %> review<%= campground.reviews.length === 1 ? '' : 's' %></span>
+            <% } else { %>
+                <span class="text-body-secondary small">No reviews yet</span>
+            <% } %>
+        </div>
+    </div>
+</article>

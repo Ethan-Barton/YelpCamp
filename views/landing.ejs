@@ -1,37 +1,57 @@
-<!DOCTYPE html>
-<html>
-    <head>
-        <title>YelpCamp</title>
-        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
-        <link rel="stylesheet" href="/stylesheets/landing.css">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/modernizr/2.8.3/modernizr.min.js" type="text/javascript" async></script>
-    </head>
-    <body>
-    
-    <div class="container">
-        <% if(error && error.length > 0){ %>
-            <div class="alert alert-danger" role="alert">
-                <%= error %>
-            </div>
-        <% } %>
-        <% if(success && success.length > 0){ %>
-            <div class="alert alert-success" role="alert">
-                <%= success %>
-            </div>
-        <% } %>
-    </div>
-    
-    <div id="landing-header">
- 		<h1>Welcome to YelpCamp!</h1>
-		<a href="/campgrounds" class="btn btn-lg btn-info">View All Campgrounds</a>
-    </div>
-    
-    <ul class="slideshow">
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-    </ul>
+<%- include("partials/header", { heroNav: true, bodyClass: "page-landing" }) %>
 
-    <%- include("partials/footer-landing") %>
+<section class="hero">
+    <div class="hero__slides" aria-hidden="true">
+        <div style="background-image:url(https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=2000&q=75)"></div>
+        <div style="background-image:url(https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=2000&q=75)"></div>
+        <div style="background-image:url(https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=2000&q=75)"></div>
+        <div style="background-image:url(https://images.unsplash.com/photo-1487730116645-74489c95b41b?auto=format&fit=crop&w=2000&q=75)"></div>
+    </div>
+    <div class="hero__content container">
+        <span class="eyebrow eyebrow--light"><i class="bi bi-compass"></i> Hand-picked campgrounds</span>
+        <h1 class="hero__title">Find your next<br>place under the stars.</h1>
+        <p class="hero__lead">Discover campgrounds shared by fellow campers, read honest reviews and add the spots you love.</p>
+        <form class="hero__search" action="/campgrounds" method="GET" role="search">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" placeholder="Search campgrounds by name" aria-label="Search campgrounds">
+            <button class="btn btn-primary rounded-pill px-4">Search</button>
+        </form>
+        <div class="hero__actions">
+            <a href="/campgrounds" class="btn btn-light btn-lg rounded-pill px-4">Browse all campgrounds <i class="bi bi-arrow-right"></i></a>
+            <% if (!currentUser) { %><a href="/register" class="btn btn-outline-light btn-lg rounded-pill px-4">Join YelpCamp</a><% } %>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4 features">
+            <div class="col-md-4">
+                <div class="feature"><span class="feature__icon"><i class="bi bi-map"></i></span><h3>Explore</h3><p>Browse campgrounds from deserts to rainforests, with photos, prices and contact details.</p></div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature"><span class="feature__icon"><i class="bi bi-star"></i></span><h3>Review</h3><p>Rate the places you stay and read what other campers thought before you book.</p></div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature"><span class="feature__icon"><i class="bi bi-plus-circle"></i></span><h3>Share</h3><p>Know a hidden gem? Add it with a photo and help someone find their next trip.</p></div>
+            </div>
+        </div>
+
+        <% if (featured.length) { %>
+        <div class="d-flex align-items-end justify-content-between mt-5 mb-4 gap-3">
+            <div>
+                <span class="eyebrow">Top rated</span>
+                <h2 class="section__title">Campers' favorites</h2>
+            </div>
+            <a class="link-arrow" href="/campgrounds">See all <%= count %> <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-4">
+            <% featured.forEach(function (campground) { %>
+                <div class="col-md-4"><%- include("partials/campground-card", { campground }) %></div>
+            <% }) %>
+        </div>
+        <% } %>
+    </div>
+</section>
+
+<%- include("partials/footer") %>

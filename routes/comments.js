@@ -1,94 +1,84 @@
 const express = require("express");
-const router  = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 const Campground = require("../models/campground");
 const Comment = require("../models/comment");
 const middleware = require("../middleware");
+const { wrap } = require("../lib/helpers");
 
+function commentText(body) {
+    const text = body && body.comment && body.comment.text;
+    return typeof text === "string" ? text.trim() : "";
+}
 
-// Comments new
-router.get("/new", middleware.isLoggedIn, function(req, res){
-    // find campground by id
-    Campground.findById(req.params.id, function(err, campground){
-        if(err || !campground){
-            req.flash("error", "Campground not found");
-            res.redirect("back");
-        } else {
-            res.render("comments/new", {campground: campground});
+// NEW - standalone comment form (the campground page also has one inline)
+router.get(
+    "/new",
+    middleware.isLoggedIn,
+    wrap(async (req, res) => {
+        const campground = await Campground.findById(req.params.id);
+        if (!campground) {
+            req.flash("error", "Campground not found.");
+            return res.redirect("/campgrounds");
         }
+        res.render("comments/new", { title: `Comment on ${campground.name}`, campground });
     })
-});
+);
 
-// comments create
-router.post("/", middleware.isLoggedIn, function(req, res){
-    // lookup camground using id
-    Campground.findById(req.params.id, function(err, campground){
-        if(err){
-            console.log(err)
-            res.redirect("/campgrounds");
-        } else{
-            // create new comment
-            Comment.create(req.body.comment, function(err, comment){
-                if(err){
-                    req.flash("error", "Something went wrong");
-                    console.log(err);
-                } else{
-                    // add username and id to comment
-                    comment.author.id = req.user._id;
-                    comment.author.username = req.user.username;
-                    // save comment
-                    comment.save();
-                    // connect new comment to campground
-                    campground.comments.push(comment);
-                    campground.save();
-                    req.flash("success", "Successfully created comment");
-                    // redirect to camgrounds
-                    res.redirect("/campgrounds/" + campground._id);
-                }
-            })
+// CREATE
+router.post(
+    "/",
+    middleware.isLoggedIn,
+    wrap(async (req, res) => {
+        const campground = await Campground.findById(req.params.id);
+        if (!campground) {
+            req.flash("error", "Campground not found.");
+            return res.redirect("/campgrounds");
         }
+        const text = commentText(req.body);
+        if (!text) {
+            req.flash("error", "Write something before posting.");
+            return res.redirect(`/campgrounds/${campground._id}#comments`);
+        }
+        const comment = await Comment.create({ text, author: { id: req.user._id, username: req.user.username } });
+        campground.comments.push(comment);
+        await campground.save();
+        req.flash("success", "Comment posted.");
+        res.redirect(`/campgrounds/${campground._id}#comments`);
     })
+);
+
+// EDIT
+router.get("/:comment_id/edit", middleware.checkCommentOwnership, (req, res) => {
+    res.render("comments/edit", { title: "Edit comment", campground_id: req.params.id, comment: req.comment });
 });
 
-// edit comment
-router.get("/:comment_id/edit", middleware.checkCommentOwnership, function(req, res){
-    Campground.findById(req.params.id, function(err, foundCampground){
-        if(err || !foundCampground){
-            req.flash("error", "Campground not found");
-            return res.redirect("back");
+// UPDATE
+router.put(
+    "/:comment_id",
+    middleware.checkCommentOwnership,
+    wrap(async (req, res) => {
+        const text = commentText(req.body);
+        if (!text) {
+            req.flash("error", "A comment can't be empty.");
+            return res.redirect(`/campgrounds/${req.params.id}#comments`);
         }
-        Comment.findById(req.params.comment_id, function(err, foundComment){
-            if(err){
-                res.redirect("back");
-            } else {
-                res.render("comments/edit", {campground_id: req.params.id, comment: foundComment});
-            }
-        });
-    });
-});
+        req.comment.text = text;
+        await req.comment.save();
+        req.flash("success", "Comment updated.");
+        res.redirect(`/campgrounds/${req.params.id}#comments`);
+    })
+);
 
-// update comment
-router.put("/:comment_id", middleware.checkCommentOwnership, function(req, res){
-    Comment.findByIdAndUpdate(req.params.comment_id, req.body.comment, function(err, updateComment){
-        if(err){
-            res.redirect("back");
-        } else {
-            res.redirect("/campgrounds/" + req.params.id);
-        }
-    });
-});
-
-// delete comment
-router.delete("/:comment_id", middleware.checkCommentOwnership, function(req, res){
-    Comment.findByIdAndRemove(req.params.comment_id, function(err){
-        if(err){
-            res.redirect("back");
-        } else {
-            req.flash("success", "Comment Deleted");
-            res.redirect("/campgrounds/" + req.params.id);
-        }
-    });
-});
-
-
+// DESTROY
+router.delete(
+    "/:comment_id",
+    middleware.checkCommentOwnership,
+    wrap(async (req, res) => {
+        await req.comment.deleteOne();
+        await Campground.updateOne({ _id: req.params.id }, { $pull: { comments: req.comment._id } });
+        req.flash("success", "Comment deleted.");
+        res.redirect(`/campgrounds/${req.params.id}#comments`);
+    })
+);
 
 module.exports = router;

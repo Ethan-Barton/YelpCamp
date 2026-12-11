@@ -1,15 +1,18 @@
-    <div class="footer-bottom">Copyright <i class="far fa-copyright"></i> 2020 YelpCamp INC. | 
-        <a href="/campgrounds">Home</a> | 
-        <a href="/campgrounds/new">New Campground</a>
+</main>
+
+<footer class="yc-footer">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+        <a class="yc-brand yc-brand--footer" href="/"><span class="yc-brand__mark"><i class="bi bi-fire"></i></span> YelpCamp</a>
+        <nav class="d-flex gap-4">
+            <a href="/campgrounds">Campgrounds</a>
+            <a href="/campgrounds/new">Add a campground</a>
+            <% if (!currentUser) { %><a href="/register">Join</a><% } %>
+        </nav>
+        <small>&copy; <%= new Date().getFullYear() %> YelpCamp &middot; A portfolio project by Ethan Barton</small>
     </div>
-    <!-- jQuery and popper.js CDN -->
-    <script
-    src="https://code.jquery.com/jquery-3.4.1.min.js"
-    integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo="
-    crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js" integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
-    
-    <!-- Bootstrap js CDN -->
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js" integrity="sha384-wfSDF2E50Y2D1uUdj0O3uMBJnjuUD4Ih7YwaYd1iqfktj0Uod8GCExl3Og8ifwB6" crossorigin="anonymous"></script>
-    </body>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+<script src="/scripts/main.js" defer></script>
+</body>
 </html>

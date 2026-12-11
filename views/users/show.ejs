@@ -1,65 +1,41 @@
-<%- include("../partials/header-profile") %>
+<%- include("../partials/header") %>
+<% const isMe = currentUser && user._id.equals(currentUser._id); %>
 
-<div class="jumbotron jumbotron-fluid mb-0">
-    <div class="container">
-        
-    </div>
-</div>
-<img class="avatarFull mx-auto col-md-12 d-block img-fluid mb-2" src="<%= user.avatar %> " alt="user profile image">
+<section class="profile-banner"></section>
 
-<!-- <div class="container float-right col-md-1 mb-1">
-    <div class="float-right">
-        <h1><%= user.username %>('s) campgrounds:</h1>
-        <ul id="CG-list" class="list-group">
-                <% campgrounds.forEach(function(campground){ %>
-                    <li class="list-group-item CG-list-item"><a id="user-camps" href="/campgrounds/<%= campground.id %>"><%= campground.name %></a></li>
-                <% }); %> 
-        </ul>
-    </div>
-</div> -->
-
-<div class="container text-center profileContainer col-md-12">
-    <div class="row">
-        <div id="profile" class="col-md-12">
-            <h1 class="display-3 profileName"><%= user.username %></h1>
-            <div class="thumbnail">
-                <div class="caption">
-                    <h4><%= user.firstName + " " + user.lastName %></h4> 
-                    <a class="email" href="mailto:<%= user.email %>"><%= user.email %></a>
-                </div>
-            </div>
+<section class="container pb-5">
+    <div class="profile-card">
+        <img class="avatar avatar--xl" src="<%= user.avatarUrl %>" alt="<%= user.username %>'s avatar">
+        <div class="flex-grow-1">
+            <h1 class="page-title mb-0"><%= user.firstName %> <%= user.lastName %></h1>
+            <div class="text-body-secondary">@<%= user.username %><% if (user.isAdmin) { %> <span class="badge text-bg-warning-subtle rounded-pill ms-1">Admin</span><% } %></div>
+            <% if (isMe) { %><div class="small text-body-secondary mt-1"><i class="bi bi-envelope"></i> <%= user.email %></div><% } %>
         </div>
-    </div>
-        <div class="col-md-12">
-            <p>Lorem ipsum dolor sit, amet consectetur adipisicing elit. Dignissimos rem saepe veniam, minus facere placeat. Ipsam dolorum dolor provident a, tempore doloremque vitae architecto labore quae. Tempora quibusdam illo nihil.</p>
+        <% if (isMe) { %>
+        <div class="d-flex gap-2 ms-md-auto">
+            <a class="btn btn-outline-secondary btn-sm rounded-pill px-3" href="/users/<%= user._id %>/edit"><i class="bi bi-pencil"></i> Edit profile</a>
         </div>
-    <br>
-        <div class="col-md-12">
-            <% if(currentUser && user._id.equals(currentUser._id)){ %>
-                <a data-confirm="Are you sure to delete this item?" class="btn btn-xs btn-warning" href="/users/<%= user._id %>/edit">EDIT</a>
-                <form class="delete-form" action="/users/<%= user._id %>?_method=DELETE" method="POST">
-                    <button onclick="return confirm('Are you sure you want to delete your account?');" id="myBtn" class="btn btn-xs btn-danger">DELETE</button>
-                </form>
-            
-            <% } %> 
-    </div>
-    <br>
-    <p><a class="go-back" href="/campgrounds">Go Back</a></p>
-</div>
-
-<div class="container float-md-right justify-content-center col-md-1 mb-1">
-    <div class="float-right">
-        <h1><%= user.username %>('s) campgrounds:</h1>
-        <% if(campgrounds.length < 1){ %>
-            <p id="CG-none">No campgrounds by this user</p>
-        <% }  else{ %>
-            <ul id="CG-list" class="list-group">
-                    <% campgrounds.forEach(function(campground){ %>
-                        <li class="list-group-item CG-list-item"><a id="user-camps" href="/campgrounds/<%= campground.id %>"><%= campground.name %></a></li>
-                    <% }); %> 
-            </ul>
         <% } %>
     </div>
-</div>
+
+    <div class="d-flex align-items-end justify-content-between mt-5 mb-3">
+        <h2 class="section__title mb-0"><%= isMe ? "Your campgrounds" : "Campgrounds by " + user.username %></h2>
+        <span class="text-body-secondary"><%= campgrounds.length %> shared</span>
+    </div>
+
+    <% if (!campgrounds.length) { %>
+        <div class="panel text-center py-5">
+            <span class="empty-state__icon"><i class="bi bi-tree"></i></span>
+            <p class="text-body-secondary mt-3 mb-<%= isMe ? '3' : '0' %>"><%= isMe ? "You haven't shared any campgrounds yet." : user.username + " hasn't shared any campgrounds yet." %></p>
+            <% if (isMe) { %><a class="btn btn-primary rounded-pill px-4" href="/campgrounds/new"><i class="bi bi-plus-lg"></i> Add a campground</a><% } %>
+        </div>
+    <% } else { %>
+        <div class="row g-4">
+            <% campgrounds.forEach(function (campground) { %>
+                <div class="col-sm-6 col-lg-4 col-xl-3"><%- include("../partials/campground-card", { campground }) %></div>
+            <% }) %>
+        </div>
+    <% } %>
+</section>
 
 <%- include("../partials/footer") %>

@@ -1,28 +1,26 @@
 <%- include("partials/header") %>
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <h1>Login</h1>
-        </div>
-        <div style="width: 30%; margin: 25px auto;">
-            <form action="/login" method="POST">
-                <div class="form-group">
-                    <label for="">Username:</label>
-                    <input class="form-control" type="text" name="username" placeholder="JohnDoe">
+
+<section class="container form-page">
+    <div class="form-card form-card--narrow">
+        <span class="form-card__icon"><i class="bi bi-fire"></i></span>
+        <h1 class="page-title h2 text-center">Welcome back</h1>
+        <p class="text-body-secondary text-center">Log in to review and share campgrounds.</p>
+        <form action="/login" method="POST" class="mt-4">
+            <div class="mb-3">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+            </div>
+            <div class="mb-4">
+                <div class="d-flex justify-content-between">
+                    <label class="form-label" for="password">Password</label>
+                    <a class="small" href="/forgot">Forgot password?</a>
                 </div>
-                <div class="form-group">
-                    <a class="float-right LOGSIGN" href="/forgot">Forgot password?</a>
-                    <label for="">Password: </label>
-                    <input class="form-control" type="password" name="password" placeholder="password">
-                </div>
-                <div class="form-group">
-                    <button class="btn btn-lg btn-primary btn-block">Submit</button>
-                </div>
-            </form>
-            <p class="text-center">New to Yelpcamp? <a class="LOGSIGN" href="/register">Sign Up here!</a></p>
-            <a class="go-back" href="/campgrounds">Go Back</a>
-        </div>
+                <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-primary w-100 rounded-pill">Log in</button>
+        </form>
+        <p class="text-center text-body-secondary mt-4 mb-0">New to YelpCamp? <a href="/register">Create an account</a></p>
     </div>
-</div>
+</section>
 
 <%- include("partials/footer") %>

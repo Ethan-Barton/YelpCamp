@@ -1,0 +1,11 @@
+<%- include("partials/header") %>
+
+<section class="container py-5 text-center empty-state">
+    <span class="empty-state__icon"><i class="bi <%= status === 404 ? 'bi-signpost-split' : 'bi-cone-striped' %>"></i></span>
+    <p class="eyebrow mt-3"><%= status %></p>
+    <h1 class="page-title"><%= status === 404 ? "Trail not found" : "Something went wrong" %></h1>
+    <p class="text-body-secondary mb-4"><%= message %></p>
+    <a class="btn btn-primary rounded-pill px-4" href="/campgrounds">Back to campgrounds</a>
+</section>
+
+<%- include("partials/footer") %>
