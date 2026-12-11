@@ -52,7 +52,7 @@ To use a real database or turn on optional features, copy `.env.example` to `.en
 npm test
 ```
 
-The tests use Node's built-in test runner and [supertest](https://github.com/ladjs/supertest). They drive the real app against a temporary in-memory MongoDB, so no setup is needed. They cover sign-up and login, adding, editing and deleting campgrounds, permission checks, reviews and ratings, comments, password reset, and image upload parsing in both local and Cloud Functions mode. GitHub Actions runs them on every push and pull request ([workflow](.github/workflows/ci.yml)).
+The tests use Node's built-in test runner and [supertest](https://github.com/ladjs/supertest). They drive the real app against a temporary in-memory MongoDB, so no setup is needed. They cover sign-up and login, adding, editing and deleting campgrounds, permission checks, reviews and ratings, comments, password reset, and image upload parsing in both local and Cloud Functions mode. GitHub Actions runs them on every push to `main` and on every pull request ([workflow](.github/workflows/ci.yml)). [Dependabot](.github/dependabot.yml) opens weekly pull requests for dependency updates, so each one is tested before it is merged.
 
 ## Deploy to Firebase
 
@@ -97,6 +97,6 @@ views/            EJS templates
 public/           Static files served by Firebase Hosting
 seeds.jsSample data for local development
 test/             Unit and integration tests
-.github/          CI workflow
+.github/          CI workflow and Dependabot config
 docs/             README screenshots
 ```
