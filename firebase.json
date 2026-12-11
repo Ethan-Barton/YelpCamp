@@ -42,7 +42,8 @@
         ".env.local",
         "README.md",
         "test",
-        ".github"
+        ".github",
+        "docs"
       ]
     }
   ]

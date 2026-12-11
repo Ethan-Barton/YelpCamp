@@ -6,6 +6,22 @@ YelpCamp is a full-stack web app for discovering, reviewing and sharing campgrou
 
 **Features:** accounts with sign-up, log in and password reset · add, edit and delete campgrounds with photos · star ratings and reviews · comments · user profiles · search and pagination · responsive on mobile.
 
+![YelpCamp landing page](docs/screenshots/landing.png)
+
+## Screenshots
+
+**Browse campgrounds**: search, ratings and prices at a glance.
+
+![Campground list](docs/screenshots/campgrounds.png)
+
+**Campground page**: photo, details, reviews and comments.
+
+![Campground detail page](docs/screenshots/campground.png)
+
+**On mobile**
+
+<p align="center"><img src="docs/screenshots/mobile.png" alt="YelpCamp on a phone" width="640"></p>
+
 ## Run it locally
 
 You need Node.js 22 or newer.
@@ -82,4 +98,5 @@ public/           Static files served by Firebase Hosting
 seeds.jsSample data for local development
 test/             Unit and integration tests
 .github/          CI workflow
+docs/             README screenshots
 ```
