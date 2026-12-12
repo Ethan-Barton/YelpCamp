@@ -58,7 +58,7 @@ The tests use Node's built-in test runner and [supertest](https://github.com/lad
 
 Firebase Hosting serves `public/` (CSS, images, scripts) from its CDN. Every other request goes to the Express app, which runs as a Cloud Function (2nd gen).
 
-The database stays on MongoDB Atlas and photos stay on Cloudinary. Cloud Functions requires the Firebase **Blaze (pay-as-you-go)** plan. A portfolio site's traffic normally fits in the free monthly allowance; you can set a budget alert in the Google Cloud console.
+The database stays on MongoDB Atlas and photos stay on Cloudinary. Cloud Functions requires the Firebase **Blaze (pay-as-you-go)** plan. A portfolio site's traffic normally fits in the free monthly allowance. See [Cost safety](#cost-safety) for how this project limits spending.
 
 1. **Set up the database.** Create a free cluster on MongoDB Atlas, or reuse your old one. Copy its connection string. Under *Network Access*, allow `0.0.0.0/0`, because Cloud Functions has no fixed IP address.
 2. **Install the Firebase CLI and log in.**
@@ -81,6 +81,40 @@ The database stays on MongoDB Atlas and photos stay on Cloudinary. Cloud Functio
    npm run deploy
    ```
    The site will be live at `https://<project-id>.web.app`.
+
+## Cost safety
+
+The Blaze plan has no built-in spending cap, so this project limits cost in layers:
+
+- **Instance cap.** The `app` function runs at most 3 instances (`maxInstances` in [index.js](index.js)) and none when idle, so a traffic flood can't scale it up indefinitely.
+- **Budget alert.** In the Google Cloud console, open **Billing → Budgets & alerts** and create a budget for this project (for example $5) with email alerts at 50%, 90% and 100%.
+- **Kill switch.** The `billingKillSwitch` function ([lib/killSwitch.js](lib/killSwitch.js)) turns off billing for the project when the budget is exceeded. Setup is below.
+- **Old images.** Each deploy stores a container image in Artifact Registry. When `firebase deploy` offers to set a cleanup policy for old images, accept it.
+
+### What the kill switch does
+
+Cloud Billing posts spending updates for your budget to a Pub/Sub topic several times a day. When an update shows spending above the budget, the function unlinks the billing account from the project. Google then stops all paid services, so charges stop growing.
+
+- **The site goes offline** until you turn billing back on. Every page is served by the `app` function, which needs billing.
+- **Your data is safe.** Campgrounds, users and reviews are in MongoDB Atlas and photos are on Cloudinary, both outside Google. Firebase resources such as the deployed functions and secrets could be deleted if billing stays off, so re-enable it soon.
+- **It isn't instant.** Spending data lags by a few hours, so set the budget below the most you'd be willing to pay.
+
+### Setting up the kill switch
+
+1. **Deploy** with `npm run deploy`. This deploys `billingKillSwitch` along with the site and creates the `budget-alerts` Pub/Sub topic.
+2. **Enable the Cloud Billing API** for the project: [console.cloud.google.com/apis/library/cloudbilling.googleapis.com](https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com).
+3. **Let the function change billing.** In **IAM & Admin → IAM**, find the *Compute Engine default service account* (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), which the functions run as, and give it the **Project Billing Manager** role.
+4. **Connect the budget to the topic.** Edit your budget, and under **Manage notifications** choose **Connect a Pub/Sub topic to this budget**, then pick this project and the `budget-alerts` topic.
+5. **Test it in dry-run mode.** Add `BILLING_KILL_SWITCH_DRY_RUN=true` to `.env` and run `npm run deploy`. In the Cloud console, open **Pub/Sub → Topics → budget-alerts → Messages → Publish message** and publish:
+   ```json
+   { "costAmount": 10, "budgetAmount": 5, "currencyCode": "USD" }
+   ```
+   Then run `firebase functions:log --only billingKillSwitch`. You should see *"Kill switch (dry run): ... Would disable billing"*. A permission error means step 2 or 3 isn't done yet.
+6. **Arm it.** Remove the `BILLING_KILL_SWITCH_DRY_RUN` line from `.env` and deploy again.
+
+> **Don't publish that test message after step 6.** Without dry-run mode it really does turn off billing.
+
+**If it fires:** open **Billing → Account management** in the Cloud console, link the project to your billing account again, then run `npm run deploy` to bring the site back.
 
 ## Project layout
 
